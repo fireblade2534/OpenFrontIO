@@ -749,6 +749,7 @@ export type PendingWarning = z.infer<typeof PendingWarningSchema>;
 
 export const UserMeResponseSchema = z.object({
   user: z.object({
+    authentik: z.boolean().optional(),
     discord: DiscordUserSchema.optional(),
     google: GoogleUserSchema.optional(),
     // Sign in with Apple. The email may be Apple's private relay address.

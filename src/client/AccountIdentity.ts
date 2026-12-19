@@ -27,6 +27,7 @@ export function hasLinkedIdentity(
 ): boolean {
   if (user === undefined) return false;
   return (
+    user.authentik === true ||
     user.discord !== undefined ||
     user.google !== undefined ||
     user.apple !== undefined ||

@@ -33,7 +33,7 @@ import { generateCryptoRandomUUID, translateText } from "./Utils";
 export type UserAuth = { jwt: string; claims: TokenPayload } | false;
 
 // Private games use the proxy identity only in memory for this page.
-let privatePlayer: { id: string; username: string } | undefined;
+let privatePlayer: { id?: string; username: string } | undefined;
 
 export async function privatePlayerName() {
   await userAuth();
@@ -1174,7 +1174,7 @@ export function getPersistentID(): string {
 
 // WARNING: DO NOT EXPOSE THIS ID
 function getPersistentIDFromLocalStorage(): string {
-  if (privatePlayer) return privatePlayer.id;
+  if (privatePlayer?.id) return privatePlayer.id;
   // Try to get existing localStorage
   const value = localStorage.getItem(PERSISTENT_ID_KEY);
   if (value) return value;
