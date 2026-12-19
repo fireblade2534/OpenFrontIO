@@ -45,7 +45,7 @@ it("limits sites and upgrades instead of building a fifth launcher", () => {
   const sam = UnitType.SAMLauncher;
   for (const x of [10, 30, 50, 70]) player.buildUnit(sam, game.ref(x, 10), {});
   player.buildUnit(UnitType.City, game.ref(10, 40), {});
-  expect(nationSamSiteLimit(60000)).toBe(8);
+  expect(nationSamSiteLimit(60000)).toBe(9);
   expect(ai["levelsDue"](sam, 2002, true)).toBe(16);
   expect(ai["maybeSpawnStructure"](sam)).toBe(true);
   expect(ai["buildCoveringSam"]()).toBe(false);

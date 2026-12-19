@@ -3,5 +3,5 @@
 export const NATION_SAM_MAX_LEVEL = 50;
 
 export function nationSamSiteLimit(tiles: number): number {
-  return Math.max(4, Math.ceil(tiles / 7500));
+  return Math.max(4, Math.ceil(tiles / 6750));
 }
