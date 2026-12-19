@@ -237,6 +237,20 @@ describe("nav-account-menu", () => {
     expect(logOut).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves the private site through Authentik after clearing the session", async () => {
+    const replace = vi.fn();
+    vi.stubEnv("VITE_PRIVATE_LOBBIES_ONLY", "true");
+    try {
+      showInGameConfirm.mockResolvedValueOnce(true);
+      await el["handleLogOut"]({ replace, reload: vi.fn() });
+      expect(logOut).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith("/outpost.goauthentik.io/sign_out");
+      expect(logOut).toHaveBeenCalledBefore(replace);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("seeds itself from the cached auth state when created late", async () => {
     // Auth resolves once, early. A menu mounted afterwards never sees the
     // userMeResponse event, so it has to read the cached response instead.

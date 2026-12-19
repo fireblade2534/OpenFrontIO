@@ -544,7 +544,9 @@ export class NavAccountMenu extends LitElement {
     window.location.hash = `modal=${name}`;
   }
 
-  private async handleLogOut(): Promise<void> {
+  private async handleLogOut(
+    location: Pick<Location, "replace" | "reload"> = window.location,
+  ): Promise<void> {
     const confirmed = await showInGameConfirm(
       translateText("nav_account_menu.log_out_confirm"),
       {
@@ -554,8 +556,13 @@ export class NavAccountMenu extends LitElement {
     );
     if (!confirmed) return;
     await logOut();
+    if (import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true") {
+      // Reloading here would immediately reuse the Authentik proxy session.
+      location.replace("/outpost.goauthentik.io/sign_out");
+      return;
+    }
     // Reload so every consumer of the session starts from a signed-out state.
-    window.location.reload();
+    location.reload();
   }
 
   private selectItem(item: MenuItem): void {
