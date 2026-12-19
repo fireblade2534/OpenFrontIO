@@ -1058,3 +1058,29 @@ describe("NationStructureBehavior.isOnStructureCooldown", () => {
     },
   );
 });
+
+describe("nation SAM density", () => {
+  it("bounds both normal and covering builds even with 2002 city levels", () => {
+    const player = {
+      units: () => Array(4).fill({}),
+      unitsOwned: () => 4,
+      numTilesOwned: () => 30000,
+    };
+    const ai = makeBehavior(
+      {
+        config: () => ({ gameConfig: () => ({ difficulty: Difficulty.Hard }) }),
+      },
+      player,
+    ) as any;
+    vi.spyOn(ai, "spendableGold").mockReturnValue(115_400_000_000n);
+    vi.spyOn(ai, "getPerceivedCost").mockReturnValue(1n);
+    vi.spyOn(ai, "usesSams").mockReturnValue(true);
+    const upgrade = vi.spyOn(ai, "upgradeSam").mockReturnValue(true);
+    expect(ai.levelsDue(UnitType.SAMLauncher, 2002, true)).toBe(16);
+    expect(ai.maybeSpawnStructure(UnitType.SAMLauncher)).toBe(true);
+    expect(upgrade).toHaveBeenCalledOnce();
+    expect(ai.buildCoveringSam()).toBe(false);
+    player.numTilesOwned = () => 60000;
+    expect(ai.samSiteLimit()).toBe(8);
+  });
+});

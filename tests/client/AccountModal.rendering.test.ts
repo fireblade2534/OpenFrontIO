@@ -127,6 +127,14 @@ describe("AccountModal — rendering", () => {
     await modal.updateComplete;
   }
 
+  it("shows the Authentik name and role without a social login", async () => {
+    const me = makeUserMe({ authentik: true, authentikRole: "admin" });
+    me.player.username = "Casey";
+    await setLoggedInUser(me);
+    expect(modal.textContent).toContain("Casey");
+    expect(modal.textContent).toContain("Authentik · admin");
+  });
+
   describe("the player card header", () => {
     function withCard(owns: boolean): UserMeResponse {
       const me = makeUserMe({ email: "a@b.c" });

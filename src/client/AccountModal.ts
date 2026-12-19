@@ -1032,6 +1032,18 @@ export class AccountModal extends BaseModal {
 
   private renderLoggedInAs(): TemplateResult {
     const me = this.userMeResponse?.user;
+    if (me?.authentik) {
+      return html`
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-lg font-medium text-white">
+            ${this.userMeResponse?.player.username}
+          </span>
+          <span class="text-sm text-white/70">
+            Authentik${me.authentikRole ? ` · ${me.authentikRole}` : ""}
+          </span>
+        </div>
+      `;
+    }
     if (me?.discord) {
       return html`
         <div class="flex flex-col items-center gap-3 w-full">

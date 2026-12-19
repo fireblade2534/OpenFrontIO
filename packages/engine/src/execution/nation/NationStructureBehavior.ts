@@ -1037,11 +1037,23 @@ export class NationStructureBehavior implements NukeFund {
       targetCount = Math.floor(cityCount * ratio);
     }
 
+    if (type === UnitType.SAMLauncher) {
+      targetCount = Math.min(
+        targetCount,
+        this.samSiteLimit() * SAM_HYDRO_PROOF_LEVEL,
+      );
+    }
     return targetCount - owned;
   }
 
   private cost(type: UnitType, extraUnits: number = 0): Gold {
     return this.game.unitInfo(type).cost(this.game, this.player, extraUnits);
+  }
+
+  // Roughly half a level-one SAM's coverage per site allows overlap.
+  // City upgrades can grow indefinitely on high-income maps.
+  private samSiteLimit(): number {
+    return Math.max(4, Math.ceil(this.player.numTilesOwned() / 7500));
   }
 
   private maybeSpawnStructure(type: UnitType): boolean {
@@ -1052,7 +1064,11 @@ export class NationStructureBehavior implements NukeFund {
     }
 
     // Another SAM would cover nothing new, but a higher level stops more of a salvo
-    if (type === UnitType.SAMLauncher && this.shouldUpgradeSamInstead()) {
+    if (
+      type === UnitType.SAMLauncher &&
+      (this.player.units(type).length >= this.samSiteLimit() ||
+        this.shouldUpgradeSamInstead())
+    ) {
       return this.upgradeSam();
     }
 
@@ -1377,6 +1393,7 @@ export class NationStructureBehavior implements NukeFund {
       return false;
     }
     const sams = this.player.units(UnitType.SAMLauncher);
+    if (sams.length >= this.samSiteLimit()) return false;
     const uncovered = this.player
       .units(SAM_PROTECTED_TYPES)
       .filter((u) => !this.isCoveredBySam(u.tile(), sams));
