@@ -32,6 +32,14 @@ import { generateCryptoRandomUUID, translateText } from "./Utils";
 
 export type UserAuth = { jwt: string; claims: TokenPayload } | false;
 
+// Private games use the proxy identity only in memory for this page.
+let privatePlayer: { id: string; username: string } | undefined;
+
+export async function privatePlayerName() {
+  await userAuth();
+  return privatePlayer?.username;
+}
+
 const PERSISTENT_ID_KEY = "player_persistent_id";
 
 // Prefix for caching the active publicId returned by /users/@me keyed by
@@ -877,6 +885,9 @@ async function doRefreshJwt(): Promise<void> {
       return;
     }
     const json = await response.json();
+    if (import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true") {
+      privatePlayer = json.privatePlayer;
+    }
     const { jwt, expiresIn } = json;
     __expiresAt = Date.now() + expiresIn * 1000;
     console.log("Refresh succeeded");
@@ -1163,6 +1174,7 @@ export function getPersistentID(): string {
 
 // WARNING: DO NOT EXPOSE THIS ID
 function getPersistentIDFromLocalStorage(): string {
+  if (privatePlayer) return privatePlayer.id;
   // Try to get existing localStorage
   const value = localStorage.getItem(PERSISTENT_ID_KEY);
   if (value) return value;

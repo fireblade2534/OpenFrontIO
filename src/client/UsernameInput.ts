@@ -6,6 +6,7 @@ import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 import maskIcon from "../../resources/images/MaskIcon.svg?raw";
 import { translateText } from "../client/Utils";
 import { getUserMe, invalidateUserMe } from "./Api";
+import { privatePlayerName } from "./Auth";
 import { checkClanTagOwnership } from "./ClanApi";
 import { verifiedBadge } from "./components/ui/VerifiedBadge";
 import { fetchCosmetics } from "./Cosmetics";
@@ -802,6 +803,13 @@ export class UsernameInput extends LitElement {
     // name. addAuthListener only fires on login; portals refresh the page on
     // logout, so there is no logout event to handle.
     const nameBeforePortalRequest = this.baseUsername;
+    if (import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true") {
+      this.seedReady = privatePlayerName().then((username) => {
+        if (!username || this.baseUsername !== nameBeforePortalRequest) return;
+        const name = clampUsername(username);
+        if (validateUsername(name).isValid) this.baseUsername = name;
+      });
+    }
     const portalSeed = gamePortal
       .getUsername()
       .then((username) => {
