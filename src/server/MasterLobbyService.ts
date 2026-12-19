@@ -266,6 +266,7 @@ export class MasterLobbyService {
       this.started = true;
       this.log.info("All workers ready, starting game scheduling");
       startPolling(async () => this.broadcastLobbies(), 500);
+      if (process.env.VITE_PRIVATE_LOBBIES_ONLY === "true") return;
       startPolling(async () => await this.maybeScheduleLobby(), 1000);
     }
   }

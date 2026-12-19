@@ -293,6 +293,7 @@ export function registerListingRoute(opts: {
 // Worker setup
 export async function startWorker() {
   log.info(`Worker starting...`);
+  const privateOnly = process.env.VITE_PRIVATE_LOBBIES_ONLY === "true";
 
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
@@ -317,6 +318,7 @@ export async function startWorker() {
       // The ranked loop follows the deployment-active flag the master pushes
       // to this worker (OPE-469): a draining, standby or fenced server keeps
       // the games it has but stops offering new matches.
+      if (privateOnly) return;
       startRankedCheckinLoops({
         gm,
         playlist,
@@ -494,7 +496,7 @@ export async function startWorker() {
     });
   });
 
-  registerListingRoute({ app, gm, lobbyService, log });
+  if (!privateOnly) registerListingRoute({ app, gm, lobbyService, log });
 
   // The host of a listed lobby pays (plutonium, charged by the API with the
   // host's token) to put it in the public Special queue, right behind the
@@ -637,7 +639,7 @@ export async function startWorker() {
 
   registerPlayerProfileRoute({ app, log, baseDir: __dirname });
 
-  registerAdminBotRoutes({ app, gm, workerId, log });
+  if (!privateOnly) registerAdminBotRoutes({ app, gm, workerId, log });
 
   // WebSocket handling
   wss.on("connection", (ws: WebSocket, req) => {

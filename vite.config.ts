@@ -593,6 +593,9 @@ export default defineConfig(({ mode }) => {
           bypass: (req) => devGameHtmlBypass(req),
           rewrite: (path) => path.replace(/^\/w1/, ""),
         },
+        ...(env.VITE_PRIVATE_LOBBIES_ONLY === "true" && {
+          "/private-api/": "http://127.0.0.1:8787",
+        }),
         // API proxies
         "/api": {
           target: "http://localhost:3000",
