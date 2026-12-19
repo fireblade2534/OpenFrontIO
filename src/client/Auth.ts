@@ -861,11 +861,31 @@ async function doRefreshJwt(): Promise<void> {
     // stops the client joining anything at all. An abort lands in the catch
     // below, which already treats an unreachable server as "clear the jwt" —
     // the same outcome, now reached in bounded time.
+    const privateLobby = import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true";
     const response = await fetch(getApiBase() + "/auth/refresh", {
+      redirect: privateLobby ? "manual" : "follow",
       method: "POST",
       credentials: "include",
       signal: AbortSignal.timeout(10_000),
     });
+    // Let Authentik handle a page visit instead of following login inside fetch.
+    const retryKey = "openfront.authentikReload";
+    if (
+      privateLobby &&
+      (response.type === "opaqueredirect" || response.status === 401)
+    ) {
+      __jwt = null;
+      privatePlayer = undefined;
+      __lastExchange = "unreachable";
+      if (
+        !document.body?.classList.contains("in-game") &&
+        !sessionStorage.getItem(retryKey)
+      ) {
+        sessionStorage.setItem(retryKey, "1");
+        window.location.reload();
+      }
+      return;
+    }
     if (response.status === 401) {
       // The only answer that means the session is dead: the server has
       // already cleared the refresh cookie.
@@ -885,8 +905,13 @@ async function doRefreshJwt(): Promise<void> {
       return;
     }
     const json = await response.json();
-    if (import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true") {
+    if (privateLobby) {
       privatePlayer = json.privatePlayer;
+      try {
+        sessionStorage.removeItem(retryKey);
+      } catch {
+        // Blocked storage must not prevent a successful login.
+      }
     }
     const { jwt, expiresIn } = json;
     __expiresAt = Date.now() + expiresIn * 1000;

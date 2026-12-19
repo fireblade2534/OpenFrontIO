@@ -56,6 +56,35 @@ describe("/auth/refresh failure handling", () => {
     vi.restoreAllMocks();
   });
 
+  it("revisits the private page once for proxy login, only outside a match", async () => {
+    vi.stubEnv("VITE_PRIVATE_LOBBIES_ONLY", "true");
+    const retry = () => sessionStorage.getItem("openfront.authentikReload");
+    try {
+      answerRefreshWith(503);
+      await userAuth();
+      expect(retry()).toBeNull();
+      document.body.classList.add("in-game");
+      fetchMock.mockResolvedValue({ type: "opaqueredirect", status: 0 });
+      await userAuth();
+      expect(retry()).toBeNull();
+      document.body.classList.remove("in-game");
+      await userAuth();
+      expect(fetchMock.mock.calls.at(-1)?.[1].redirect).toBe("manual");
+      expect(retry()).toBe("1");
+      answerRefreshWith(401);
+      await userAuth();
+      expect(retry()).toBe("1");
+      expect(logoutCalls()).toHaveLength(0);
+      answerRefreshWith(200);
+      await userAuth();
+      expect(retry()).toBeNull();
+    } finally {
+      document.body.classList.remove("in-game");
+      sessionStorage.removeItem("openfront.authentikReload");
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([500, 503, 429, 403])("keeps the session on a %i", async (status) => {
     answerRefreshWith(status);
 
