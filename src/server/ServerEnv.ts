@@ -112,7 +112,7 @@ export class ServerEnv {
   static jwtIssuer(): string {
     const audience = ServerEnv.jwtAudience();
     return audience === "localhost"
-      ? "http://localhost:8787"
+      ? (process.env.PRIVATE_API_URL ?? "http://localhost:8787")
       : `https://api.${audience}`;
   }
   static async jwkPublicKey(): Promise<JWK> {

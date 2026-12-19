@@ -594,7 +594,7 @@ export default defineConfig(({ mode }) => {
           rewrite: (path) => path.replace(/^\/w1/, ""),
         },
         ...(env.VITE_PRIVATE_LOBBIES_ONLY === "true" && {
-          "/private-api/": "http://127.0.0.1:8787",
+          "/private-api/": env.PRIVATE_API_URL ?? "http://127.0.0.1:8787",
         }),
         // API proxies
         "/api": {
