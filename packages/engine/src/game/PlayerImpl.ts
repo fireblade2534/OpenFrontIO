@@ -87,6 +87,7 @@ import {
 } from "./Game";
 import { GameImpl } from "./GameImpl";
 import { diffPlayerUpdate, packAttackTroopDeltas } from "./GameUpdateUtils";
+import { NATION_SAM_MAX_LEVEL } from "./NationSamLimits";
 import {
   bumpTraversalGeneration,
   tileTraversalScratch,
@@ -1511,6 +1512,13 @@ export class PlayerImpl implements Player {
   }
 
   private isUnitValidToUpgrade(unit: Unit): boolean {
+    // Checked per level, including bulk purchases and queued upgrades.
+    if (
+      unit.type() === UnitType.SAMLauncher &&
+      this.type() === PlayerType.Nation &&
+      unit.level() >= NATION_SAM_MAX_LEVEL
+    )
+      return false;
     if (unit.isUnderConstruction()) {
       return false;
     }
