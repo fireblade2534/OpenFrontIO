@@ -69,7 +69,7 @@ describe("/auth/refresh failure handling", () => {
       expect(retry()).toBeNull();
       document.body.classList.remove("in-game");
       await userAuth();
-      expect(fetchMock.mock.calls.at(-1)?.[1].redirect).toBe("manual");
+      expect(fetchMock.mock.lastCall?.[1].redirect).toBe("manual");
       expect(retry()).toBe("1");
       answerRefreshWith(401);
       await userAuth();
