@@ -33,7 +33,7 @@ const stats: PlayerStats = {
   },
   gold: [81n, 82n, 83n, 84n, 85n, 86n],
   units: {
-    city: [91n, 92n, 93n, 94n],
+    city: [91n, 92n, 93n, 94n, 95n],
     defp: [101n, 102n, 103n, 104n],
     port: [111n, 112n, 113n, 114n],
     saml: [121n, 122n, 123n, 124n],
@@ -146,7 +146,7 @@ describe("PlayerStatsTable", () => {
     });
   });
 
-  it("shows building columns in built/destroyed/captured/lost order", async () => {
+  it("shows building columns in built/destroyed/captured/lost/upgrades order", async () => {
     const table = await renderTable(stats);
 
     expect(
@@ -157,6 +157,7 @@ describe("PlayerStatsTable", () => {
       "player_stats_table.destroyed": "92",
       "player_stats_table.captured": "93",
       "player_stats_table.lost": "94",
+      "player_stats_table.upgrades": "95",
     });
   });
 

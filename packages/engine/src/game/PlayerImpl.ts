@@ -1548,7 +1548,9 @@ export class PlayerImpl implements Player {
     const cost = this.mg.unitInfo(unit.type()).cost(this.mg, this);
     this.removeGold(cost);
     unit.increaseLevel();
-    this.recordUnitConstructed(unit.type());
+    const type = unit.type();
+    this.recordUnitConstructed(type);
+    if (Structures.has(type)) this.mg.stats().unitUpgrade(this, type);
   }
 
   public buildableUnits(

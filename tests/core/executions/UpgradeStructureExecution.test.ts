@@ -23,7 +23,7 @@ describe("UpgradeStructureExecution", () => {
     const playerInfo = new PlayerInfo(
       "player1",
       PlayerType.Human,
-      null,
+      "client01",
       "player1_id",
     );
     game.addPlayer(playerInfo);
@@ -69,7 +69,7 @@ describe("UpgradeStructureExecution", () => {
     const playerInfo = new PlayerInfo(
       "player1",
       PlayerType.Human,
-      null,
+      "client01",
       "player1_id",
     );
     game.addPlayer(playerInfo);
@@ -112,6 +112,13 @@ describe("UpgradeStructureExecution", () => {
 
     expect(city.level()).toBe(3);
     expect(player.gold()).toBe(gold);
+    expect(game.stats().getPlayerStats(player)?.units?.city).toEqual([
+      1n,
+      0n,
+      0n,
+      0n,
+      2n,
+    ]);
   });
 
   it("advertised bulk upgrade totals match what is actually charged", async () => {
@@ -126,7 +133,7 @@ describe("UpgradeStructureExecution", () => {
     const playerInfo = new PlayerInfo(
       "player1",
       PlayerType.Human,
-      null,
+      "client01",
       "player1_id",
     );
     game.addPlayer(playerInfo);
@@ -167,6 +174,13 @@ describe("UpgradeStructureExecution", () => {
     game.executeNextTick();
 
     expect(city.level()).toBe(251);
+    expect(game.stats().getPlayerStats(player)?.units?.city).toEqual([
+      1n,
+      0n,
+      0n,
+      0n,
+      250n,
+    ]);
     expect(goldBefore - player.gold()).toBe(bu.upgradeCosts![249]);
   });
 });

@@ -115,6 +115,14 @@ describe("PlayerStatsSummary", () => {
     document.body.replaceChildren();
   });
 
+  it("includes purchased levels but excludes captures and losses", () => {
+    const summary = buildPlayerStatsSummary({
+      ...leaf,
+      stats: { units: { city: [5n, 7n, 12n, 8n, 250n] } },
+    });
+    expect(summary.metrics.find((m) => m.key === "cities")?.value).toBe("51");
+  });
+
   it("derives the selected bucket's win rate and gameplay metrics", () => {
     expect(buildPlayerStatsSummary(leafWithRecent)).toEqual({
       winRate: "60.0%",

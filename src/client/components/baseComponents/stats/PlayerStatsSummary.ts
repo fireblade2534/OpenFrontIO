@@ -1,3 +1,7 @@
+import {
+  OTHER_INDEX_BUILT,
+  OTHER_INDEX_UPGRADE,
+} from "@openfront/engine-api/StatsSchemas";
 import { renderNumber } from "@openfront/engine-lib/Format";
 import type { PlayerStatsLeaf } from "@openfront/shared/ApiSchemas";
 import { assetUrl } from "@openfront/shared/AssetUrls";
@@ -198,13 +202,14 @@ export function buildPlayerStatsSummary(
   const piracyGold = stats?.gold?.[3] ?? 0n;
   const trainGold = stats?.gold?.[4] ?? 0n;
   const othersTrainGold = stats?.gold?.[5] ?? 0n;
-  // Structures built, per type. The other three unit outcomes (captured,
-  // destroyed, lost) stay in the table below, where they can be read per
-  // structure rather than lumped together.
-  const cities = stats?.units?.city?.[0] ?? 0n;
-  const ports = stats?.units?.port?.[0] ?? 0n;
-  const factories = stats?.units?.fact?.[0] ?? 0n;
-  const defensePosts = stats?.units?.defp?.[0] ?? 0n;
+  // Each placement and each purchased upgrade adds one level. Older
+  // records only counted placements. Captures stay in the detailed table.
+  const levelsBuilt = (values?: readonly bigint[]) =>
+    (values?.[OTHER_INDEX_BUILT] ?? 0n) + (values?.[OTHER_INDEX_UPGRADE] ?? 0n);
+  const cities = levelsBuilt(stats?.units?.city);
+  const ports = levelsBuilt(stats?.units?.port);
+  const factories = levelsBuilt(stats?.units?.fact);
+  const defensePosts = levelsBuilt(stats?.units?.defp);
   const warships = stats?.units?.wshp?.[0] ?? 0n;
   // Warheads actually launched. mirvw is excluded: it counts the
   // sub-munitions a single MIRV releases, which swamps the real launches

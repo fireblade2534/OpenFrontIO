@@ -85,7 +85,7 @@ function statsSection(
         ${translateText(heading)}
       </div>
       <div class="overflow-x-auto rounded-lg border border-white/5 bg-black/20">
-        <table class="w-full table-fixed text-sm text-gray-300">
+        <table class="w-full table-auto text-sm text-gray-300">
           <thead>
             <tr class="bg-white/5">
               ${
@@ -167,10 +167,10 @@ export class PlayerStatsTable extends LitElement {
       <div class="grid grid-cols-1 gap-6 w-full">
         ${statsSection(
           "player_stats_table.building_stats",
-          UNIT_COLUMNS,
+          [...UNIT_COLUMNS, "player_stats_table.upgrades"],
           buildingUnits.map((key) => ({
             label: UNIT_LABEL_KEYS[key],
-            values: slots(stats?.units?.[key], 4),
+            values: slots(stats?.units?.[key], 5),
           })),
           "player_stats_table.building",
         )}
