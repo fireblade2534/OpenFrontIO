@@ -1,4 +1,8 @@
-import { GameMapSize, RankedType } from "@openfront/engine-api/game/GameTypes";
+import {
+  GameMapSize,
+  RankedType,
+  UnitType,
+} from "@openfront/engine-api/game/GameTypes";
 import {
   GameUpdateType,
   WinUpdate,
@@ -85,6 +89,37 @@ describe("replayWinner", () => {
     expect(replayed.winner).toEqual(win.winner);
     expect(replayed.allPlayersStats).toEqual(win.allPlayersStats);
     expect(replayed.tick).toBe(turns.length);
+  });
+
+  it("keeps the original result while counting a nuke launched after victory", async () => {
+    const { turns, win } = await playLive(P2);
+    const winTick = turns.length;
+    const start = gameStart();
+    start.config.instantBuild = true;
+    for (let i = 0; i < 650; i++) {
+      const turn: Turn = { turnNumber: turns.length, intents: [] };
+      if (i === 1 || i === 450) {
+        turn.intents.push({
+          type: "build_unit",
+          clientID: P1,
+          unit: i === 1 ? UnitType.MissileSilo : UnitType.AtomBomb,
+          tile: i === 1 ? 2020 : 8080,
+        });
+      }
+      turns.push(turn);
+    }
+    const final = await replayWinner(start, turns, await mapFiles());
+    expect(final.allPlayersStats[P1]?.bombs).toBeUndefined();
+    expect(final.winner).toEqual(win.winner);
+    expect(final.tick).toBe(winTick);
+    expect(final.finalStats?.[P1]?.gold?.[0]).toBeGreaterThan(
+      final.allPlayersStats[P1]?.gold?.[0] ?? 0n,
+    );
+    expect(final.finalStats?.[P2]?.finalTiles).toBeLessThan(
+      final.allPlayersStats[P2]?.finalTiles ?? 0n,
+    );
+    expect(final.finalStats?.[P1]?.units?.silo?.[0]).toBe(1n);
+    expect(final.finalStats?.[P1]?.bombs?.abomb).toEqual([1n, 1n]);
   });
 
   it("follows the turn log, not anyone's claim", async () => {

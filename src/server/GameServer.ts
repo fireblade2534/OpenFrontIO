@@ -247,6 +247,9 @@ export class GameServer {
   private emptySince: number | null = null;
 
   private turns: Turn[] = [];
+  private lastPlayedTurn = 0;
+  private lastPlayedAt = 0;
+  private finishRecording?: () => void;
   private intents: StampedIntent[] = [];
   // Who joined, who is connected, and the per-account reconnect, admission
   // and kick flags (see Roster.ts). The join policy stays here.
@@ -2012,6 +2015,14 @@ export class GameServer {
       intents: this.intents,
     };
     this.turns.push(pastTurn);
+    // Exclude the empty lobby's reconnect grace period from the final replay.
+    if (
+      this.gameConfig.gameType === GameType.Private &&
+      this.clients.active().some((c) => !c.spectator)
+    ) {
+      this.lastPlayedTurn = this.turns.length;
+      this.lastPlayedAt = Date.now();
+    }
     this.intents = [];
     this.gatekeeper.turnCommitted(
       pastTurn.turnNumber,
@@ -2110,9 +2121,7 @@ export class GameServer {
           gameID: this.id,
         });
       } else if (this.winnerVote.winner() !== null) {
-        this.log.info("winner already settled, record sent or pending replay", {
-          gameID: this.id,
-        });
+        this.finishRecording?.();
       } else {
         // Not awaited: the upload handles its own failures (Archive.ts), and
         // waiting would only hold up GameManager's prune of this game.
@@ -2692,8 +2701,13 @@ export class GameServer {
       return;
     }
     // The record as of now; the game may run on while the replay does.
-    const turns = this.turns.slice();
-    const endTime = Date.now();
+    const closing =
+      this.endCalled && this.gameConfig.gameType === GameType.Private;
+    const turns = closing
+      ? this.turns.slice(0, this.lastPlayedTurn)
+      : this.turns.slice();
+    const endTime =
+      closing && this.lastPlayedAt ? this.lastPlayedAt : Date.now();
     // A lone voter is the common case (the loser leaves without voting) and
     // its replay almost always agrees, so it logs at info; the replay result
     // still warns when it overturns the vote.
@@ -2769,7 +2783,15 @@ export class GameServer {
           });
         }
         archived = true;
-        this.archiveGame(replayed, true, turns, endTime);
+        this.archiveGame(
+          {
+            winner: replayed.winner,
+            allPlayersStats: replayed.finalStats ?? replayed.allPlayersStats,
+          },
+          true,
+          turns,
+          endTime,
+        );
       })
       .catch((error) => {
         this.log.error(`error archiving replayed game: ${error}`, {
@@ -2790,6 +2812,47 @@ export class GameServer {
     statsAgreed: boolean,
     turns: Turn[] = this.turns,
     endTime: number = Date.now(),
+  ) {
+    this.writeArchive(winner, statsAgreed, turns, endTime);
+    // Keep the win-time checkpoint. If the game continues, process the
+    // complete log once on close, even if the original vote settled late.
+    if (this.gameConfig.gameType !== GameType.Private || !winner?.winner)
+      return;
+    const checkpoint = turns.length;
+    this.finishRecording = async () => {
+      if (this.lastPlayedTurn <= checkpoint) return;
+      const played = this.turns.slice(0, this.lastPlayedTurn);
+      const final = await this.deps
+        .replayWinner(this.wireGameStartInfo, played)
+        .catch(() => null);
+      if (
+        final &&
+        JSON.stringify(final.winner) === JSON.stringify(winner.winner)
+      ) {
+        this.writeArchive(
+          {
+            winner: winner.winner,
+            allPlayersStats: final.finalStats ?? final.allPlayersStats,
+          },
+          true,
+          played,
+          this.lastPlayedAt,
+        );
+      } else {
+        this.log.warn("keeping win-time stats for continued game", {
+          gameID: this.id,
+        });
+        this.writeArchive(winner, false, played, this.lastPlayedAt);
+      }
+    };
+    if (this.endCalled) this.finishRecording();
+  }
+
+  private writeArchive(
+    winner: { winner?: Winner; allPlayersStats: AllPlayersStats } | null,
+    statsAgreed: boolean,
+    turns: Turn[],
+    endTime: number,
   ) {
     this.log.info("archiving game", {
       gameID: this.id,

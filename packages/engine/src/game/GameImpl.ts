@@ -129,6 +129,20 @@ export function createGame(
   );
 }
 
+export function recordEndStats(game: Game, players: Player[]): void {
+  // OFM: snapshot final tiles for standings (bots skipped in recordFinalTiles).
+  for (const player of players) {
+    game.stats().recordFinalTiles(player, player.numTilesOwned());
+    const standing = player.alliances();
+    let longest = 0;
+    for (const a of standing) {
+      const held = game.ticks() - a.createdAt();
+      if (held > longest) longest = held;
+    }
+    game.stats().recordAlliancesAtEnd(player, standing.length, longest);
+  }
+}
+
 export type CellString = string;
 
 export class GameImpl implements Game {
@@ -1315,17 +1329,7 @@ export class GameImpl implements Game {
     allPlayersStats: AllPlayersStats,
   ): void {
     this._winner = winner;
-    // OFM: snapshot final tiles for standings (bots skipped in recordFinalTiles).
-    for (const player of this.players()) {
-      this.stats().recordFinalTiles(player, player.numTilesOwned());
-      const standing = player.alliances();
-      let longest = 0;
-      for (const a of standing) {
-        const held = this._ticks - a.createdAt();
-        if (held > longest) longest = held;
-      }
-      this.stats().recordAlliancesAtEnd(player, standing.length, longest);
-    }
+    recordEndStats(this, this.players());
     this.addUpdate({
       type: GameUpdateType.Win,
       winner: winner === null ? undefined : this.makeWinner(winner),

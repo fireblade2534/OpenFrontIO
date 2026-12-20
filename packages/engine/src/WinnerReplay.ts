@@ -1,3 +1,4 @@
+import { GameType } from "@openfront/engine-api/game/GameTypes";
 import {
   ErrorUpdate,
   GameUpdateType,
@@ -10,6 +11,8 @@ import {
   Turn,
   Winner,
 } from "@openfront/engine-api/Schemas";
+import { recordEndStats } from "./game/GameImpl";
+import { humanStatsSnapshot } from "./game/HumanStats";
 import { createGameRunner } from "./GameRunner";
 
 export interface ReplayedWinner {
@@ -17,6 +20,8 @@ export interface ReplayedWinner {
   // cancelled (a winnerless Win update).
   winner: Winner;
   allPlayersStats: AllPlayersStats;
+  // Kept separate so winner-vote comparisons still use the original tick.
+  finalStats?: AllPlayersStats;
   // The tick the simulation declared the result on; null if it never did.
   tick: number | null;
 }
@@ -34,6 +39,7 @@ export async function replayWinner(
   map: MapFiles,
 ): Promise<ReplayedWinner> {
   let win: WinUpdate | null = null;
+  let result: ReplayedWinner | undefined;
   let error: ErrorUpdate | null = null;
   const runner = await createGameRunner(gameStart, undefined, map, (gu) => {
     if ("errMsg" in gu) {
@@ -50,14 +56,27 @@ export async function replayWinner(
         `replay failed at turn ${turn.turnNumber}: ${err?.errMsg}\n${err?.stack}`,
       );
     }
-    if (win !== null) {
+    if (win !== null && !result) {
       const w = win as WinUpdate;
-      return {
+      result = {
         winner: w.winner,
         allPlayersStats: w.allPlayersStats,
         tick: runner.game.ticks(),
       };
+      if (
+        gameStart.config.gameType !== GameType.Private ||
+        !w.winner ||
+        turn === turns[turns.length - 1]
+      )
+        return result;
+      // The engine updates its stats in place while play continues.
+      result.allPlayersStats = humanStatsSnapshot(runner.game).stats;
     }
+  }
+  if (result) {
+    // Include players who were alive at victory but lost their land later.
+    recordEndStats(runner.game, runner.game.allPlayers());
+    return { ...result, finalStats: runner.game.stats().stats() };
   }
   return {
     winner: undefined,

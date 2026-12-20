@@ -245,6 +245,74 @@ describe("archived game records", () => {
     expect(archived().info.publicGameType).toBe("special");
   });
 
+  it("extends a private archive once with stats from the last played turn", async () => {
+    const alice = makeClient();
+    const bob = makeClient();
+    const winner: ["player", string] = ["player", alice.clientID];
+    const stats = { bombs: { hbomb: [3n, 2n] } };
+    const replayWinner = vi.fn(async () => ({
+      winner,
+      tick: 10,
+      allPlayersStats: {},
+      finalStats: { [bob.clientID]: stats },
+    }));
+    const game = makeGame({
+      config: { gameType: GameType.Private },
+      deps: { archive, replayWinner },
+    });
+    game.joinClient(alice);
+    game.joinClient(bob);
+    startGame(game);
+    vi.advanceTimersByTime(1000);
+    for (const c of [alice, bob]) {
+      await mockWsOf(c).emit({ type: "winner", winner, allPlayersStats: {} });
+    }
+    expect(archived().info.num_turns).toBe(10);
+    vi.advanceTimersByTime(2000);
+    await mockWsOf(alice).trigger("close");
+    await mockWsOf(bob).trigger("close");
+    vi.advanceTimersByTime(5000);
+    await game.end();
+    await flushMicrotasks();
+    expect(replayWinner).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Array),
+    );
+    expect(archive).toHaveBeenCalledTimes(2);
+    const final = archive.mock.calls[1][0].info;
+    expect(final.num_turns).toBe(30);
+    expect(final.duration).toBe(3);
+    expect(final.winner).toEqual(winner);
+    expect(
+      final.players.find((p) => p.clientID === bob.clientID)?.stats,
+    ).toEqual(stats);
+  });
+
+  it("keeps the checkpoint stats and full log if final processing fails after close", async () => {
+    const alice = makeClient();
+    const winner: ["player", string] = ["player", alice.clientID];
+    const allPlayersStats = { [alice.clientID]: { gold: [42n] } };
+    const replayWinner = vi.fn(async () => null);
+    const game = makeGame({
+      config: { gameType: GameType.Private },
+      deps: { archive, replayWinner },
+    });
+    game.joinClient(alice);
+    startGame(game);
+    vi.advanceTimersByTime(1000);
+    await mockWsOf(alice).emit({ type: "winner", winner, allPlayersStats });
+    vi.advanceTimersByTime(1000);
+    await game.end();
+    await flushMicrotasks();
+    expect(archive).toHaveBeenCalledTimes(2);
+    expect(archive.mock.calls[1][0].info).toMatchObject({
+      num_turns: 20,
+      winner,
+      statsAgreed: false,
+      players: [{ stats: { gold: [42n] } }],
+    });
+  });
+
   it("omits the public lobby type for a game with none", async () => {
     const game = makeGame({
       config: { gameType: GameType.Private },
