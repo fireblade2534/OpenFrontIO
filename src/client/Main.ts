@@ -1882,7 +1882,7 @@ class Client {
     // serves the record's matching build at replay.<domain>/<gameId> (see
     // VersionedReplay.ts).
     if (isReplayShellHost(window.location.hostname)) {
-      const replayGameId = window.location.pathname.slice(1);
+      const replayGameId = window.location.pathname.split("/").pop() ?? "";
       if (GAME_ID_REGEX.test(replayGameId)) {
         whenModalLoaded("join-lobby-modal", () => {
           window.showPage?.("page-join-lobby");

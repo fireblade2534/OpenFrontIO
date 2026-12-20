@@ -50,7 +50,7 @@ export function classicReplayHref(gameID: string): string {
   // The /game/<id> shape only exists on the game-server origin. On a replay
   // shell the game's page is replay.<domain>/<gameId>.
   const page = isReplayShellHost(window.location.hostname)
-    ? `/${encodeURIComponent(gameID)}`
+    ? new URL(encodeURIComponent(gameID), window.location.href).pathname
     : currentPagePath(ClientEnv.gamePath(gameID));
   return `${page}?${CLASSIC_PARAM}=${encodeURIComponent(gameID)}`;
 }

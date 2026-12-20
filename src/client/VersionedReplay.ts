@@ -9,6 +9,8 @@
 
 import { GameID } from "@openfront/engine-api/Schemas";
 
+const privateReplayPath = "/private-api/replay/";
+
 // Canonical replay URL for a game. The replay host derives from the JWT
 // audience exactly like getApiBase() derives api.<audience>. Null in dev
 // (localhost audience), where no replay host exists.
@@ -16,6 +18,11 @@ export function versionedReplayUrl(
   audience: string,
   gameID: GameID,
 ): string | null {
+  if (import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true") {
+    return (
+      window.location.origin + privateReplayPath + encodeURIComponent(gameID)
+    );
+  }
   if (audience === "" || audience === "localhost") return null;
   return `https://replay.${audience}/${gameID}`;
 }
@@ -24,6 +31,9 @@ export function versionedReplayUrl(
 // stop a second redirect (if the record still mismatches on the shell,
 // redirecting again would loop forever) and to keep shell URLs intact.
 export function isReplayShellHost(hostname: string): boolean {
+  if (import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true") {
+    return window.location.pathname.startsWith(privateReplayPath);
+  }
   return hostname.startsWith("replay.");
 }
 

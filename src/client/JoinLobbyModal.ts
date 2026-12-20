@@ -1572,6 +1572,7 @@ export class JoinLobbyModal extends BaseModal {
     const archiveData = await archiveResponse.json();
     const parsed = GameRecordSchema.safeParse(archiveData);
     if (!parsed.success) {
+      if (await this.redirectToVersionedShell(lobbyId)) return "redirected";
       return "version_mismatch";
     }
 

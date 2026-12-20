@@ -93,3 +93,27 @@ describe("findVersionedShell", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });
+
+test("private replays use the local API and never redirect twice", async () => {
+  vi.stubEnv("VITE_PRIVATE_LOBBIES_ONLY", "true");
+  const path = "/private-api/replay/abcd1234";
+  const fetchFn = vi.fn(
+    async () => new Response("", { headers: { "content-type": "text/html" } }),
+  );
+  try {
+    const location = new URL("https://game.example/");
+    vi.stubGlobal("window", { location });
+    const { hostname, origin } = location;
+    expect(
+      await findVersionedShell("localhost", "abcd1234", hostname, fetchFn),
+    ).toBe(origin + path);
+    location.pathname = path;
+    expect(
+      await findVersionedShell("localhost", "abcd1234", hostname, fetchFn),
+    ).toBeNull();
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
