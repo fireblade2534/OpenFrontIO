@@ -143,6 +143,41 @@ test("a replay this browser kept opens without fetching or processing", async ()
   expect(processInBrowser).not.toHaveBeenCalled();
 });
 
+test.each([1851, 4500])(
+  "rechecks a private checkpoint against %i server turns",
+  async (turns) => {
+    vi.stubEnv("VITE_PRIVATE_LOBBIES_ONLY", "true");
+    try {
+      const cached = {
+        base: { gameStartInfo: { config: { gameType: "Private" } } },
+        append: { chunks: [{ frameCount: 1800 }, { frameCount: 51 }] },
+      } as unknown as ReplayData;
+      vi.mocked(replayStore.get).mockResolvedValue(cached);
+      const record = { ...RECORD, info: { ...RECORD.info, num_turns: turns } };
+      vi.mocked(fetchReplayRecord).mockResolvedValue({
+        kind: "record",
+        record,
+      });
+      vi.mocked(processInBrowser).mockReturnValue({ cancel: vi.fn() });
+      const { v, start } = viewer();
+      await v.open();
+      expect(fetchReplayRecord).toHaveBeenCalledOnce();
+      if (turns > 1851) {
+        expect(start).not.toHaveBeenCalled();
+        expect(processInBrowser).toHaveBeenCalledWith(
+          record,
+          expect.anything(),
+        );
+      } else {
+        expect(start).toHaveBeenCalledWith(cached);
+        expect(processInBrowser).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
 test("a stored replay that won't open is forgotten, and the game processed again", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.mocked(replayStore.get).mockResolvedValue(DAMAGED);

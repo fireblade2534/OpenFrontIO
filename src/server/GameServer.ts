@@ -2822,6 +2822,9 @@ export class GameServer {
     this.finishRecording = async () => {
       if (this.lastPlayedTurn <= checkpoint) return;
       const played = this.turns.slice(0, this.lastPlayedTurn);
+      // A large map can take minutes to simulate. Publish the complete
+      // replay now, then replace the provisional stats at the same length.
+      this.writeArchive(winner, false, played, this.lastPlayedAt);
       const final = await this.deps
         .replayWinner(this.wireGameStartInfo, played)
         .catch(() => null);
@@ -2842,7 +2845,6 @@ export class GameServer {
         this.log.warn("keeping win-time stats for continued game", {
           gameID: this.id,
         });
-        this.writeArchive(winner, false, played, this.lastPlayedAt);
       }
     };
     if (this.endCalled) this.finishRecording();
@@ -2856,6 +2858,7 @@ export class GameServer {
   ) {
     this.log.info("archiving game", {
       gameID: this.id,
+      turns: turns.length,
       winner: winner?.winner,
       statsAgreed,
     });

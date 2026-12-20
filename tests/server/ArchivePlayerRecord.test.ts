@@ -245,17 +245,24 @@ describe("archived game records", () => {
     expect(archived().info.publicGameType).toBe("special");
   });
 
-  it("extends a private archive once with stats from the last played turn", async () => {
+  it("publishes the last played turn before the final stats are ready", async () => {
     const alice = makeClient();
     const bob = makeClient();
     const winner: ["player", string] = ["player", alice.clientID];
     const stats = { bombs: { hbomb: [3n, 2n] } };
-    const replayWinner = vi.fn(async () => ({
-      winner,
-      tick: 10,
-      allPlayersStats: {},
-      finalStats: { [bob.clientID]: stats },
-    }));
+    let finish!: () => void;
+    const processing = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const replayWinner = vi.fn(async () => {
+      await processing;
+      return {
+        winner,
+        tick: 10,
+        allPlayersStats: {},
+        finalStats: { [bob.clientID]: stats },
+      };
+    });
     const game = makeGame({
       config: { gameType: GameType.Private },
       deps: { archive, replayWinner },
@@ -279,7 +286,17 @@ describe("archived game records", () => {
       expect.any(Array),
     );
     expect(archive).toHaveBeenCalledTimes(2);
-    const final = archive.mock.calls[1][0].info;
+    expect(archive.mock.calls[1][0].info).toMatchObject({
+      num_turns: 30,
+      duration: 3,
+      statsAgreed: false,
+      winner,
+    });
+    finish();
+    await flushMicrotasks();
+    expect(archive).toHaveBeenCalledTimes(3);
+    const final = archive.mock.calls[2][0].info;
+    expect(final.statsAgreed).toBe(true);
     expect(final.num_turns).toBe(30);
     expect(final.duration).toBe(3);
     expect(final.winner).toEqual(winner);

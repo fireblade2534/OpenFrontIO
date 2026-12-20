@@ -11,6 +11,7 @@
 import {
   Cell,
   Difficulty,
+  GameType,
   PlayerType,
 } from "@openfront/engine-api/game/GameTypes";
 import type { GameStartInfo } from "@openfront/engine-api/Schemas";
@@ -268,8 +269,26 @@ export class ReplayViewer extends LitElement {
    */
   private async open(): Promise<void> {
     this.partial = false;
-    const stored = await replayStore.get(this.gameID);
+    let stored = await replayStore.get(this.gameID);
     if (this.abort.signal.aborted) return;
+    // A private game can outgrow the replay cached when the winner was decided.
+    let refreshed;
+    if (
+      import.meta.env.VITE_PRIVATE_LOBBIES_ONLY === "true" &&
+      (stored?.base?.gameStartInfo as GameStartInfo | undefined)?.config
+        ?.gameType === GameType.Private
+    ) {
+      refreshed = await fetchReplayRecord(this.gameID);
+      if (this.abort.signal.aborted) return;
+      if (
+        refreshed.kind === "record" &&
+        stored &&
+        refreshed.record.info.num_turns >
+          stored.append.chunks.reduce((n, c) => n + c.frameCount, 0)
+      ) {
+        stored = undefined;
+      }
+    }
     if (stored !== undefined) {
       this.fromStore = true;
       if ((await this.load(stored)) !== "unreadable") return;
@@ -280,7 +299,7 @@ export class ReplayViewer extends LitElement {
     this.status = "processing";
     this.progress = { phase: "fetching", percent: 0 };
 
-    const result = await fetchReplayRecord(this.gameID);
+    const result = refreshed ?? (await fetchReplayRecord(this.gameID));
     if (this.abort.signal.aborted) return;
     switch (result.kind) {
       case "not_found":
