@@ -1,7 +1,7 @@
 import type { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   GameType,
-  MAX_UPGRADE_AMOUNT,
+  MAX_STRUCTURE_UPGRADE_AMOUNT,
   PlayerInfo,
   PlayerType,
   UnitType,
@@ -155,17 +155,18 @@ describe("UpgradeStructureExecution", () => {
       .buildableUnits(landTile!)
       .find((b) => b.type === UnitType.City)!;
     expect(bu.canUpgrade).toBe(city.id());
-    expect(bu.upgradeCosts).toHaveLength(MAX_UPGRADE_AMOUNT);
+    expect(bu.upgradeCosts).toHaveLength(MAX_STRUCTURE_UPGRADE_AMOUNT);
     // First step is the currently-displayed single cost; city costs escalate
     // per level, so the x5 total must exceed a naive cost * 5.
     expect(bu.upgradeCosts![0]).toBe(bu.cost);
     expect(bu.upgradeCosts![4]).toBeGreaterThan(bu.cost * 5n);
 
+    player.addGold(bu.upgradeCosts![249]);
     const goldBefore = player.gold();
-    game.addExecution(new UpgradeStructureExecution(player, city.id(), 5));
+    game.addExecution(new UpgradeStructureExecution(player, city.id(), 250));
     game.executeNextTick();
 
-    expect(city.level()).toBe(6);
-    expect(goldBefore - player.gold()).toBe(bu.upgradeCosts![4]);
+    expect(city.level()).toBe(251);
+    expect(goldBefore - player.gold()).toBe(bu.upgradeCosts![249]);
   });
 });

@@ -1,4 +1,4 @@
-import { MAX_UPGRADE_AMOUNT } from "@openfront/engine-api/game/GameTypes";
+import { MAX_STRUCTURE_UPGRADE_AMOUNT } from "@openfront/engine-api/game/GameTypes";
 import {
   zInt,
   zNum,
@@ -98,7 +98,7 @@ const UpgradeStructureStateSchema = z.object({
   structure: zRef().nullable(),
   player: zPlayerRef(),
   unitId: zNum(),
-  amount: zInt().min(1).max(MAX_UPGRADE_AMOUNT),
+  amount: zInt().min(1).max(MAX_STRUCTURE_UPGRADE_AMOUNT),
   allOrNothing: z.boolean(),
 });
 type UpgradeStructureState = z.infer<typeof UpgradeStructureStateSchema>;

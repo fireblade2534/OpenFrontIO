@@ -9,7 +9,7 @@ import {
   GameMode,
   GameType,
   Gold,
-  MAX_UPGRADE_AMOUNT,
+  MAX_STRUCTURE_UPGRADE_AMOUNT,
   PlayerBuildable,
   PlayerBuildableUnitType,
   PlayerID,
@@ -1599,9 +1599,9 @@ export class PlayerImpl implements Player {
       // already had n extra units — cost(mg, this, n).
       let upgradeCosts: Gold[] | undefined;
       if (canUpgrade !== false) {
-        upgradeCosts = new Array<Gold>(MAX_UPGRADE_AMOUNT);
+        upgradeCosts = new Array<Gold>(MAX_STRUCTURE_UPGRADE_AMOUNT);
         let total = 0n;
-        for (let n = 0; n < MAX_UPGRADE_AMOUNT; n++) {
+        for (let n = 0; n < MAX_STRUCTURE_UPGRADE_AMOUNT; n++) {
           total += config.unitInfo(u).cost(mg, this, n);
           upgradeCosts[n] = total;
         }

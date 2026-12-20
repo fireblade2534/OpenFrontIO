@@ -23,19 +23,19 @@ function setup(type = PlayerType.Nation) {
 }
 
 it.each([
-  [PlayerType.Nation, UnitType.SAMLauncher, 50],
-  [PlayerType.Human, UnitType.SAMLauncher, 59],
-  [PlayerType.Nation, UnitType.City, 59],
+  [PlayerType.Nation, UnitType.SAMLauncher, 100],
+  [PlayerType.Human, UnitType.SAMLauncher, 109],
+  [PlayerType.Nation, UnitType.City, 109],
 ] as const)(
   "applies the ceiling to nation SAMs only (%s, %s)",
   (type, unitType, expected) => {
     const { game, player } = setup(type);
     const unit = player.buildUnit(unitType, game.ref(10, 10), {});
-    for (let i = 1; i < 49; i++) unit.increaseLevel();
+    for (let i = 1; i < 99; i++) unit.increaseLevel();
     game.addExecution(new UpgradeStructureExecution(player, unit.id(), 10));
     game.executeNextTick();
     expect(unit.level()).toBe(expected);
-    expect(player.canUpgradeUnit(unit)).toBe(expected !== 50);
+    expect(player.canUpgradeUnit(unit)).toBe(expected !== 100);
   },
 );
 

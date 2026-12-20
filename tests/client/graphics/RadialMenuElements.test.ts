@@ -550,7 +550,9 @@ describe("RadialMenuElements", () => {
           canBuild: true,
           canUpgrade: 123,
           cost: 100n,
-          upgradeCosts: [100n, 250n, 450n, 700n, 1000n],
+          upgradeCosts: Array.from({ length: 250 }, (_, i) =>
+            BigInt((i + 1) * (100 + 25 * i)),
+          ),
         },
       ];
 
@@ -561,14 +563,14 @@ describe("RadialMenuElements", () => {
       (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 249n }));
       expect(cityElement!.subMenu!(mockParams)).toHaveLength(0);
 
-      // 999 covers four upgrades: always the fixed x1/x5/x10/xMax slots,
+      // 999 covers four upgrades: always the fixed x1/x5/x25/xMax slots,
       // with unexecutable steps disabled and the max slot at x4.
       (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 999n }));
       let options = cityElement!.subMenu!(mockParams);
       expect(options.map((o) => o.id)).toEqual([
         `upgrade_${UnitType.City}_1`,
         `upgrade_${UnitType.City}_5`,
-        `upgrade_${UnitType.City}_10`,
+        `upgrade_${UnitType.City}_25`,
         `upgrade_${UnitType.City}_max`,
       ]);
       expect(options.map((o) => o.disabled(mockParams))).toEqual([
@@ -591,6 +593,19 @@ describe("RadialMenuElements", () => {
         true,
         false,
       ]);
+
+      (mockGame as any).myPlayer = vi.fn(() => ({ gold: () => 10_000_000n }));
+      options = cityElement!.subMenu!(mockParams);
+      for (const [slot, amount] of [
+        [2, 25],
+        [3, 250],
+      ] as const) {
+        expect(options[slot].disabled(mockParams)).toBe(false);
+        options[slot].action!(mockParams);
+        expect(mockParams.eventBus.emit).toHaveBeenLastCalledWith(
+          expect.objectContaining({ amount }),
+        );
+      }
     });
 
     it("caps the nuke bulk amount at loaded silo tubes", () => {

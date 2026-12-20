@@ -183,9 +183,9 @@ export interface PublicGameModifiers {
   isDoomsdayClock?: boolean;
 }
 
-// Largest bulk-purchase amount an intent may carry (mirrored by the intent
-// schemas' max). Also the length of BuildableUnit.upgradeCosts.
+// Keep the shared build multiplier and nation batch sizes unchanged.
 export const MAX_UPGRADE_AMOUNT = 50;
+export const MAX_STRUCTURE_UPGRADE_AMOUNT = 250;
 
 export interface UnitInfo {
   maxHealth?: number;
@@ -362,7 +362,7 @@ export interface BuildableUnit {
   canUpgrade: number | false;
   type: PlayerBuildableUnitType;
   cost: Gold;
-  // Cumulative cost of upgrading 1..MAX_UPGRADE_AMOUNT times (upgrade costs
+  // Cumulative cost of upgrading 1..MAX_STRUCTURE_UPGRADE_AMOUNT times (upgrade costs
   // escalate per level, so a bulk total is NOT cost * amount). Only set when
   // canUpgrade is not false.
   upgradeCosts?: Gold[];
@@ -376,16 +376,12 @@ export function bulkCost(bu: BuildableUnit, amount: number): Gold {
   return bu.upgradeCosts?.[amount - 1] ?? bu.cost * BigInt(amount);
 }
 
-// Largest amount (up to MAX_UPGRADE_AMOUNT) whose bulk total fits in `gold`.
+// Largest amount whose bulk total fits in `gold`.
 // 0 when not even a single purchase is affordable.
 export function maxBulkAmount(bu: BuildableUnit, gold: Gold): number {
   let max = 0;
-  for (let n = 1; n <= MAX_UPGRADE_AMOUNT; n++) {
-    // Never price upgrades past the shipped totals — beyond the array,
-    // bulkCost would silently fall back to linear pricing.
-    if (bu.upgradeCosts !== undefined && n > bu.upgradeCosts.length) {
-      break;
-    }
+  const limit = bu.upgradeCosts?.length ?? MAX_UPGRADE_AMOUNT;
+  for (let n = 1; n <= limit; n++) {
     if (bulkCost(bu, n) > gold) {
       break;
     }
@@ -398,7 +394,7 @@ export function maxBulkAmount(bu: BuildableUnit, gold: Gold): number {
 // than structure upgrades — x2 is the standard play against a single SAM.
 export const NUKE_BULK_STEPS: readonly number[] = [2, 5];
 
-export const STRUCTURE_BULK_STEPS: readonly number[] = [5, 10];
+export const STRUCTURE_BULK_STEPS: readonly number[] = [5, 25];
 
 export interface PlayerProfile {
   relations: Record<number, Relation>;

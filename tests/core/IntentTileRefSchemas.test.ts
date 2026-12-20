@@ -69,6 +69,12 @@ describe("intent schemas: unit ids are non-negative integers", () => {
   it("upgrade_structure", () => {
     const ok = { type: "upgrade_structure", unit: "City", unitId: 3 };
     expect(UpgradeStructureIntentSchema.safeParse(ok).success).toBe(true);
+    expect(
+      UpgradeStructureIntentSchema.safeParse({ ...ok, amount: 250 }).success,
+    ).toBe(true);
+    expect(
+      UpgradeStructureIntentSchema.safeParse({ ...ok, amount: 251 }).success,
+    ).toBe(false);
     const bad = { ...ok, unitId: 3.5 };
     expect(UpgradeStructureIntentSchema.safeParse(bad).success).toBe(false);
   });
